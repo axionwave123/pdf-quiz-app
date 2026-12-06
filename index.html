@@ -43,7 +43,6 @@
       position: relative;
     }
 
-    /* Header / Top bar */
     .top-bar {
       display: flex;
       align-items: center;
@@ -91,7 +90,6 @@
       gap: 6px;
     }
 
-    /* Screens */
     .screen {
       display: none;
       flex: 1;
@@ -103,7 +101,6 @@
       display: flex;
     }
 
-    /* Upload Screen */
     .upload-area {
       border: 2px dashed var(--tangerine);
       border-radius: 20px;
@@ -175,7 +172,6 @@
       cursor: not-allowed;
     }
 
-    /* Status / loading */
     .status {
       text-align: center;
       padding: 20px;
@@ -196,7 +192,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Question Screen - matches the provided UI style */
     .lang-label {
       color: var(--tangerine);
       font-weight: 600;
@@ -313,7 +308,6 @@
       flex: 1;
     }
 
-    /* Bottom bar */
     .bottom-bar {
       position: fixed;
       bottom: 0;
@@ -358,7 +352,6 @@
       box-shadow: none;
     }
 
-    /* Results */
     .results-card {
       background: var(--white);
       border-radius: 20px;
@@ -399,7 +392,6 @@
     .correct { color: var(--success); }
     .wrong { color: var(--error); }
 
-    /* Demo button */
     .demo-btn {
       margin-top: 16px;
       width: 100%;
@@ -407,7 +399,6 @@
 
     .hidden { display: none !important; }
 
-    /* Footer note */
     .footer-note {
       text-align: center;
       font-size: 12px;
@@ -419,7 +410,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Top bar (shown on quiz) -->
     <div class="top-bar" id="topBar" style="display:none;">
       <div class="icons">
         <button class="icon-btn" onclick="goHome()" title="Home">←</button>
@@ -431,7 +421,6 @@
       </div>
     </div>
 
-    <!-- UPLOAD SCREEN -->
     <div class="screen active" id="uploadScreen">
       <h1 style="font-size:26px;font-weight:800;margin-bottom:8px;">PDF Quiz</h1>
       <p style="color:var(--muted);margin-bottom:8px;">Upload a PDF with multiple-choice questions. We'll turn them into an interactive quiz that looks like this.</p>
@@ -456,7 +445,6 @@
       </div>
     </div>
 
-    <!-- QUIZ SCREEN -->
     <div class="screen" id="quizScreen">
       <div class="lang-label">English</div>
 
@@ -476,12 +464,9 @@
         My uncle is a <span class="italic">prosperous</span> business man; my aunt, unfortunately, is quite.................
       </div>
 
-      <div class="options" id="optionsList">
-        <!-- options injected -->
-      </div>
+      <div class="options" id="optionsList"></div>
     </div>
 
-    <!-- RESULTS SCREEN -->
     <div class="screen" id="resultsScreen">
       <div class="results-card">
         <div class="score-big" id="scorePercent">0%</div>
@@ -492,7 +477,6 @@
       <div class="result-list" id="resultList"></div>
     </div>
 
-    <!-- Bottom bar for quiz -->
     <div class="bottom-bar" id="bottomBar" style="display:none;">
       <div class="progress-pill">
         <span id="answeredCount">0</span>/<span id="totalCount">0</span>
@@ -504,16 +488,14 @@
   </div>
 
   <script>
-    // pdf.js worker
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
     let questions = [];
     let currentIndex = 0;
-    let answers = {}; // index -> selected letter
+    let answers = {};
     let startTime = null;
     let timerInterval = null;
 
-    // Demo data matching the screenshot
     const demoQuestions = [
       {
         instruction: "In this question, choose the option opposite in meaning to the word or phrase in italics.",
@@ -524,15 +506,13 @@
           { letter: "C", text: "unskilled" },
           { letter: "D", text: "unqualified" }
         ],
-        correct: "B" // prosperous <-> unsuccessful
+        correct: "B"
       }
     ];
 
-    // ---------- UI helpers ----------
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       document.getElementById(id).classList.add('active');
-
       const isQuiz = id === 'quizScreen';
       document.getElementById('topBar').style.display = isQuiz ? 'flex' : 'none';
       document.getElementById('bottomBar').style.display = isQuiz ? 'flex' : 'none';
@@ -553,14 +533,13 @@
       startQuiz();
     }
 
-    // ---------- Timer ----------
     function startTimer() {
       startTime = Date.now();
       timerInterval = setInterval(() => {
         const elapsed = Math.floor((Date.now() - startTime) / 1000);
         const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
         const s = String(elapsed % 60).padStart(2, '0');
-        document.getElementById('timerText').textContent = `${m}:${s}`;
+        document.getElementById('timerText').textContent = m + ':' + s;
       }, 1000);
     }
 
@@ -568,7 +547,6 @@
       if (timerInterval) clearInterval(timerInterval);
     }
 
-    // ---------- Quiz flow ----------
     function startQuiz() {
       if (!questions.length) {
         alert('No questions found. Try a different PDF or the demo.');
@@ -595,10 +573,7 @@
         const div = document.createElement('div');
         div.className = 'option' + (answers[currentIndex] === opt.letter ? ' selected' : '');
         div.dataset.letter = opt.letter;
-        div.innerHTML = `
-          <div class="letter">${opt.letter}</div>
-          <div class="text">${opt.text}</div>
-        `;
+        div.innerHTML = '<div class="letter">' + opt.letter + '</div><div class="text">' + opt.text + '</div>';
         div.onclick = () => selectOption(opt.letter);
         list.appendChild(div);
       });
@@ -630,7 +605,6 @@
     }
 
     function submitAnswer() {
-      // For single question flow or final submit
       if (currentIndex < questions.length - 1) {
         nextQuestion();
       } else {
@@ -650,18 +624,19 @@
         if (isCorrect) correct++;
 
         const item = document.createElement('div');
-        item.className = = 'result-item';
-        item.innerHTML = `
-          <strong>Q${i + 1}</strong>: 
-          ${user ? `You chose <b>${user}</b>` : 'No answer'}
-          ${q.correct ? (isCorrect ? ' <span class="correct">✓ Correct</span>' : ` <span class="wrong">✗ (answer: ${q.correct})</span>`) : ''}
-        `;
+        item.className = 'result-item';
+        let html = '<strong>Q' + (i + 1) + '</strong>: ';
+        html += user ? 'You chose <b>' + user + '</b>' : 'No answer';
+        if (q.correct) {
+          html += isCorrect ? ' <span class="correct">✓ Correct</span>' : ' <span class="wrong">✗ (answer: ' + q.correct + ')</span>';
+        }
+        item.innerHTML = html;
         resultList.appendChild(item);
       });
 
       const percent = questions.length ? Math.round((correct / questions.length) * 100) : 0;
       document.getElementById('scorePercent').textContent = percent + '%';
-      document.getElementById('scoreLabel').textContent = `You scored ${correct} out of ${questions.length}`;
+      document.getElementById('scoreLabel').textContent = 'You scored ' + correct + ' out of ' + questions.length;
       showScreen('resultsScreen');
     }
 
@@ -674,7 +649,6 @@
       updateProgress();
     }
 
-    // ---------- PDF handling ----------
     const dropZone = document.getElementById('dropZone');
     const pdfInput = document.getElementById('pdfInput');
 
@@ -709,7 +683,7 @@
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
         let fullText = '';
 
-        statusText.textContent = `Extracting text from ${pdf.numPages} page(s)…`;
+        statusText.textContent = 'Extracting text from ' + pdf.numPages + ' page(s)…';
 
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
@@ -722,7 +696,6 @@
         questions = parseQuestions(fullText);
 
         if (questions.length === 0) {
-          // fallback: create one big question from text or warn
           statusText.textContent = 'No clear MCQs found. Showing raw text as practice.';
           questions = [{
             instruction: 'Read the extracted text and answer (manual review).',
@@ -737,7 +710,7 @@
           }];
         }
 
-        statusText.textContent = `Found ${questions.length} question(s). Starting quiz…`;
+        statusText.textContent = 'Found ' + questions.length + ' question(s). Starting quiz…';
         setTimeout(() => startQuiz(), 600);
       } catch (err) {
         console.error(err);
@@ -745,16 +718,9 @@
       }
     }
 
-    // Simple heuristic parser for common MCQ formats
     function parseQuestions(text) {
       const results = [];
-      // Normalize
       text = text.replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim();
-
-      // Pattern 1: Numbered questions with A) B) C) D)
-      // e.g. 1. What is ...? A) foo B) bar C) baz D) qux
-      const qRegex = /(?:^|\n)\s*(\d+)[\.\)]\s*(.+?)(?=(?:\n\s*\d+[\.\)]|\n\s*[A-D][\.\)\:]|\s*$))/gi;
-      // Better approach: split by question numbers
 
       const blocks = text.split(/(?=\b(?:Question\s*)?\d+[\.\)])/i).filter(b => b.trim().length > 20);
 
@@ -763,26 +729,17 @@
         if (q) results.push(q);
       }
 
-      // If still empty, try letter-based split
-      if (results.length === 0) {
-        const alt = text.split(/(?=\b[A-D][\.\)])/);
-        // too crude, skip
-      }
-
-      return results.slice(0, 60); // cap
+      return results.slice(0, 60);
     }
 
     function extractOneQuestion(block) {
-      // Find options A B C D
       const optionMatches = [...block.matchAll(/\b([A-D])[\.\)\:]\s*([^\nA-D]+?)(?=\s*[A-D][\.\)\:]|$)/gi)];
       if (optionMatches.length < 2) return null;
 
-      // Question text is everything before first option
       const firstOptIdx = block.search(/\b[A-D][\.\)\:]/i);
       let qText = block.slice(0, firstOptIdx).replace(/^\s*(?:Question\s*)?\d+[\.\)]\s*/i, '').trim();
       if (!qText || qText.length < 10) return null;
 
-      // Highlight italic-like words if any (simple)
       qText = qText.replace(/\*([^*]+)\*/g, '<span class="italic">$1</span>');
 
       const options = optionMatches.map(m => ({
@@ -790,7 +747,6 @@
         text: m[2].trim().replace(/\s+/g, ' ')
       }));
 
-      // Try to detect correct answer if present (e.g. Answer: B)
       let correct = null;
       const ansMatch = block.match(/(?:answer|correct|key)\s*[:=]?\s*([A-D])/i);
       if (ansMatch) correct = ansMatch[1].toUpperCase();
