@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PDF Quiz - Answer Questions</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --linen: #FAF3E1;
+      --cotton: #F5E7C6;
+      --tangerine: #FF6D1F;
+      --blackhole: #222222;
+      --soft-dark: #333333;
+      --muted: #666666;
+      --white: #FFFFFF;
+      --success: #22c55e;
+      --error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--linen);
+      color: var(--blackhole);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--linen);
+      position: relative;
+    }
+
+    /* Header / Top bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--linen);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .top-bar .icons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.08);
+      background: var(--cotton);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--blackhole);
+      font-size: 18px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .timer-badge {
+      background: var(--tangerine);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 24px;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 20px 16px 100px;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Upload Screen */
+    .upload-area {
+      border: 2px dashed var(--tangerine);
+      border-radius: 20px;
+      padding: 40px 20px;
+      text-align: center;
+      background: var(--cotton);
+      margin: 20px 0;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .upload-area:hover, .upload-area.dragover {
+      background: #f0dcb0;
+      border-color: #e55a10;
+    }
+
+    .upload-area input {
+      display: none;
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+    }
+
+    .upload-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .upload-sub {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 28px;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: var(--tangerine);
+      color: white;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+      background: #e55a10;
+    }
+
+    .btn-secondary {
+      background: var(--cotton);
+      color: var(--blackhole);
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Status / loading */
+    .status {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--cotton);
+      border-top-color: var(--tangerine);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Question Screen - matches the provided UI style */
+    .lang-label {
+      color: var(--tangerine);
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 12px;
+      display: inline-block;
+      border-bottom: 2px solid var(--tangerine);
+      padding-bottom: 2px;
+    }
+
+    .question-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .q-number {
+      background: var(--cotton);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 24px;
+      padding: 8px 16px;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-arrow {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--tangerine);
+      color: white;
+      border: none;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .instruction {
+      font-size: 15px;
+      color: var(--soft-dark);
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    .question-text {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 28px;
+      line-height: 1.45;
+    }
+
+    .question-text .italic {
+      font-style: italic;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      background: var(--white);
+      border: 2px solid transparent;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .option:hover {
+      border-color: var(--cotton);
+    }
+
+    .option.selected {
+      border-color: var(--tangerine);
+      background: #fff8f0;
+    }
+
+    .option .letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid #ccc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .option.selected .letter {
+      border-color: var(--tangerine);
+      background: var(--tangerine);
+      color: white;
+    }
+
+    .option .text {
+      font-size: 16px;
+      flex: 1;
+    }
+
+    /* Bottom bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px 16px 24px;
+      background: linear-gradient(to top, var(--linen) 70%, transparent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 30;
+    }
+
+    .progress-pill {
+      background: var(--cotton);
+      border-radius: 20px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--soft-dark);
+    }
+
+    .submit-btn {
+      background: var(--tangerine);
+      color: white;
+      border: none;
+      border-radius: 28px;
+      padding: 14px 32px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(255, 109, 31, 0.35);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.5;
+      box-shadow: none;
+    }
+
+    /* Results */
+    .results-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 28px 20px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      margin: 20px 0;
+    }
+
+    .score-big {
+      font-size: 56px;
+      font-weight: 800;
+      color: var(--tangerine);
+      line-height: 1;
+    }
+
+    .score-label {
+      font-size: 16px;
+      color: var(--muted);
+      margin: 8px 0 20px;
+    }
+
+    .result-list {
+      text-align: left;
+      margin-top: 20px;
+    }
+
+    .result-item {
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      font-size: 14px;
+    }
+
+    .result-item:last-child {
+      border-bottom: none;
+    }
+
+    .correct { color: var(--success); }
+    .wrong { color: var(--error); }
+
+    /* Demo button */
+    .demo-btn {
+      margin-top: 16px;
+      width: 100%;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Footer note */
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 16px;
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top bar (shown on quiz) -->
+    <div class="top-bar" id="topBar" style="display:none;">
+      <div class="icons">
+        <button class="icon-btn" onclick="goHome()" title="Home">←</button>
+        <button class="icon-btn" title="Bookmark">🔖</button>
+      </div>
+      <div class="timer-badge" id="timerBadge">
+        <span>⏱</span>
+        <span id="timerText">00:00</span>
+      </div>
+    </div>
+
+    <!-- UPLOAD SCREEN -->
+    <div class="screen active" id="uploadScreen">
+      <h1 style="font-size:26px;font-weight:800;margin-bottom:8px;">PDF Quiz</h1>
+      <p style="color:var(--muted);margin-bottom:8px;">Upload a PDF with multiple-choice questions. We'll turn them into an interactive quiz that looks like this.</p>
+
+      <div class="upload-area" id="dropZone" onclick="document.getElementById('pdfInput').click()">
+        <input type="file" id="pdfInput" accept="application/pdf">
+        <div class="upload-icon">📄</div>
+        <div class="upload-title">Drop PDF here or click to upload</div>
+        <div class="upload-sub">Text-based PDFs work best (not scanned images)</div>
+      </div>
+
+      <div id="uploadStatus" class="status hidden">
+        <div class="spinner"></div>
+        <div id="statusText">Extracting questions…</div>
+      </div>
+
+      <button class="btn btn-secondary demo-btn" onclick="loadDemo()">Try with sample question</button>
+
+      <div class="footer-note">
+        Colors: Sustainable Linen · Electric Tangerine · Black Hole<br>
+        Built for quick practice from exam PDFs
+      </div>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div class="screen" id="quizScreen">
+      <div class="lang-label">English</div>
+
+      <div class="question-meta">
+        <div class="q-number">
+          Question <span id="qCurrent">1</span>/<span id="qTotal">60</span>
+          <span style="opacity:0.5">🔊</span>
+        </div>
+        <button class="nav-arrow" id="nextBtn" onclick="nextQuestion()">→</button>
+      </div>
+
+      <p class="instruction" id="instruction">
+        In this question, choose the option opposite in meaning to the word or phrase in italics.
+      </p>
+
+      <div class="question-text" id="questionText">
+        My uncle is a <span class="italic">prosperous</span> business man; my aunt, unfortunately, is quite.................
+      </div>
+
+      <div class="options" id="optionsList">
+        <!-- options injected -->
+      </div>
+    </div>
+
+    <!-- RESULTS SCREEN -->
+    <div class="screen" id="resultsScreen">
+      <div class="results-card">
+        <div class="score-big" id="scorePercent">0%</div>
+        <div class="score-label" id="scoreLabel">You scored 0 out of 0</div>
+        <button class="btn btn-primary" onclick="restartQuiz()" style="width:100%;margin-bottom:12px;">Try Again</button>
+        <button class="btn btn-secondary" onclick="goHome()" style="width:100%;">Upload Another PDF</button>
+      </div>
+      <div class="result-list" id="resultList"></div>
+    </div>
+
+    <!-- Bottom bar for quiz -->
+    <div class="bottom-bar" id="bottomBar" style="display:none;">
+      <div class="progress-pill">
+        <span id="answeredCount">0</span>/<span id="totalCount">0</span>
+      </div>
+      <button class="submit-btn" id="submitBtn" onclick="submitAnswer()" disabled>
+        ✓ Submit
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // pdf.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    let questions = [];
+    let currentIndex = 0;
+    let answers = {}; // index -> selected letter
+    let startTime = null;
+    let timerInterval = null;
+
+    // Demo data matching the screenshot
+    const demoQuestions = [
+      {
+        instruction: "In this question, choose the option opposite in meaning to the word or phrase in italics.",
+        text: "My uncle is a <span class=\"italic\">prosperous</span> business man; my aunt, unfortunately, is quite.................",
+        options: [
+          { letter: "A", text: "dishonest" },
+          { letter: "B", text: "unsuccessful" },
+          { letter: "C", text: "unskilled" },
+          { letter: "D", text: "unqualified" }
+        ],
+        correct: "B" // prosperous <-> unsuccessful
+      }
+    ];
+
+    // ---------- UI helpers ----------
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+
+      const isQuiz = id === 'quizScreen';
+      document.getElementById('topBar').style.display = isQuiz ? 'flex' : 'none';
+      document.getElementById('bottomBar').style.display = isQuiz ? 'flex' : 'none';
+    }
+
+    function goHome() {
+      stopTimer();
+      questions = [];
+      answers = {};
+      currentIndex = 0;
+      document.getElementById('pdfInput').value = '';
+      document.getElementById('uploadStatus').classList.add('hidden');
+      showScreen('uploadScreen');
+    }
+
+    function loadDemo() {
+      questions = JSON.parse(JSON.stringify(demoQuestions));
+      startQuiz();
+    }
+
+    // ---------- Timer ----------
+    function startTimer() {
+      startTime = Date.now();
+      timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+        const s = String(elapsed % 60).padStart(2, '0');
+        document.getElementById('timerText').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+    }
+
+    // ---------- Quiz flow ----------
+    function startQuiz() {
+      if (!questions.length) {
+        alert('No questions found. Try a different PDF or the demo.');
+        return;
+      }
+      currentIndex = 0;
+      answers = {};
+      startTimer();
+      renderQuestion();
+      showScreen('quizScreen');
+      updateProgress();
+    }
+
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      document.getElementById('qCurrent').textContent = currentIndex + 1;
+      document.getElementById('qTotal').textContent = questions.length;
+      document.getElementById('instruction').textContent = q.instruction || 'Choose the correct option.';
+      document.getElementById('questionText').innerHTML = q.text;
+
+      const list = document.getElementById('optionsList');
+      list.innerHTML = '';
+      q.options.forEach(opt => {
+        const div = document.createElement('div');
+        div.className = 'option' + (answers[currentIndex] === opt.letter ? ' selected' : '');
+        div.dataset.letter = opt.letter;
+        div.innerHTML = `
+          <div class="letter">${opt.letter}</div>
+          <div class="text">${opt.text}</div>
+        `;
+        div.onclick = () => selectOption(opt.letter);
+        list.appendChild(div);
+      });
+
+      document.getElementById('submitBtn').disabled = !answers[currentIndex];
+      document.getElementById('nextBtn').style.opacity = currentIndex < questions.length - 1 ? '1' : '0.4';
+    }
+
+    function selectOption(letter) {
+      answers[currentIndex] = letter;
+      document.querySelectorAll('.option').forEach(el => {
+        el.classList.toggle('selected', el.dataset.letter === letter);
+      });
+      document.getElementById('submitBtn').disabled = false;
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const answered = Object.keys(answers).length;
+      document.getElementById('answeredCount').textContent = answered;
+      document.getElementById('totalCount').textContent = questions.length;
+    }
+
+    function nextQuestion() {
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      }
+    }
+
+    function submitAnswer() {
+      // For single question flow or final submit
+      if (currentIndex < questions.length - 1) {
+        nextQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      stopTimer();
+      let correct = 0;
+      const resultList = document.getElementById('resultList');
+      resultList.innerHTML = '';
+
+      questions.forEach((q, i) => {
+        const user = answers[i];
+        const isCorrect = user && q.correct && user === q.correct;
+        if (isCorrect) correct++;
+
+        const item = document.createElement('div');
+        item.className = = 'result-item';
+        item.innerHTML = `
+          <strong>Q${i + 1}</strong>: 
+          ${user ? `You chose <b>${user}</b>` : 'No answer'}
+          ${q.correct ? (isCorrect ? ' <span class="correct">✓ Correct</span>' : ` <span class="wrong">✗ (answer: ${q.correct})</span>`) : ''}
+        `;
+        resultList.appendChild(item);
+      });
+
+      const percent = questions.length ? Math.round((correct / questions.length) * 100) : 0;
+      document.getElementById('scorePercent').textContent = percent + '%';
+      document.getElementById('scoreLabel').textContent = `You scored ${correct} out of ${questions.length}`;
+      showScreen('resultsScreen');
+    }
+
+    function restartQuiz() {
+      answers = {};
+      currentIndex = 0;
+      startTimer();
+      renderQuestion();
+      showScreen('quizScreen');
+      updateProgress();
+    }
+
+    // ---------- PDF handling ----------
+    const dropZone = document.getElementById('dropZone');
+    const pdfInput = document.getElementById('pdfInput');
+
+    dropZone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropZone.classList.add('dragover');
+    });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    pdfInput.addEventListener('change', e => {
+      if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    async function handleFile(file) {
+      if (!file || file.type !== 'application/pdf') {
+        alert('Please upload a PDF file.');
+        return;
+      }
+
+      const status = document.getElementById('uploadStatus');
+      const statusText = document.getElementById('statusText');
+      status.classList.remove('hidden');
+      statusText.textContent = 'Reading PDF…';
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+
+        statusText.textContent = `Extracting text from ${pdf.numPages} page(s)…`;
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const strings = content.items.map(item => item.str);
+          fullText += strings.join(' ') + '\n\n';
+        }
+
+        statusText.textContent = 'Parsing questions…';
+        questions = parseQuestions(fullText);
+
+        if (questions.length === 0) {
+          // fallback: create one big question from text or warn
+          statusText.textContent = 'No clear MCQs found. Showing raw text as practice.';
+          questions = [{
+            instruction: 'Read the extracted text and answer (manual review).',
+            text: fullText.slice(0, 800) + (fullText.length > 800 ? '…' : ''),
+            options: [
+              { letter: 'A', text: 'Option A (edit later)' },
+              { letter: 'B', text: 'Option B' },
+              { letter: 'C', text: 'Option C' },
+              { letter: 'D', text: 'Option D' }
+            ],
+            correct: null
+          }];
+        }
+
+        statusText.textContent = `Found ${questions.length} question(s). Starting quiz…`;
+        setTimeout(() => startQuiz(), 600);
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = 'Failed to read PDF: ' + err.message;
+      }
+    }
+
+    // Simple heuristic parser for common MCQ formats
+    function parseQuestions(text) {
+      const results = [];
+      // Normalize
+      text = text.replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim();
+
+      // Pattern 1: Numbered questions with A) B) C) D)
+      // e.g. 1. What is ...? A) foo B) bar C) baz D) qux
+      const qRegex = /(?:^|\n)\s*(\d+)[\.\)]\s*(.+?)(?=(?:\n\s*\d+[\.\)]|\n\s*[A-D][\.\)\:]|\s*$))/gi;
+      // Better approach: split by question numbers
+
+      const blocks = text.split(/(?=\b(?:Question\s*)?\d+[\.\)])/i).filter(b => b.trim().length > 20);
+
+      for (const block of blocks) {
+        const q = extractOneQuestion(block);
+        if (q) results.push(q);
+      }
+
+      // If still empty, try letter-based split
+      if (results.length === 0) {
+        const alt = text.split(/(?=\b[A-D][\.\)])/);
+        // too crude, skip
+      }
+
+      return results.slice(0, 60); // cap
+    }
+
+    function extractOneQuestion(block) {
+      // Find options A B C D
+      const optionMatches = [...block.matchAll(/\b([A-D])[\.\)\:]\s*([^\nA-D]+?)(?=\s*[A-D][\.\)\:]|$)/gi)];
+      if (optionMatches.length < 2) return null;
+
+      // Question text is everything before first option
+      const firstOptIdx = block.search(/\b[A-D][\.\)\:]/i);
+      let qText = block.slice(0, firstOptIdx).replace(/^\s*(?:Question\s*)?\d+[\.\)]\s*/i, '').trim();
+      if (!qText || qText.length < 10) return null;
+
+      // Highlight italic-like words if any (simple)
+      qText = qText.replace(/\*([^*]+)\*/g, '<span class="italic">$1</span>');
+
+      const options = optionMatches.map(m => ({
+        letter: m[1].toUpperCase(),
+        text: m[2].trim().replace(/\s+/g, ' ')
+      }));
+
+      // Try to detect correct answer if present (e.g. Answer: B)
+      let correct = null;
+      const ansMatch = block.match(/(?:answer|correct|key)\s*[:=]?\s*([A-D])/i);
+      if (ansMatch) correct = ansMatch[1].toUpperCase();
+
+      return {
+        instruction: 'Choose the best option.',
+        text: qText,
+        options,
+        correct
+      };
+    }
+  </script>
+</body>
+</html>
